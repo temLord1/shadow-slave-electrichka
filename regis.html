@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regis — Статус</title>
+<style>
+  :root {
+    --bg-dark: #0b0809;
+    --bg-panel: #130e10;
+    --border-rune: #2d1e21;
+    --text-main: #ebe4e4;
+    --text-muted: #8c7b7e;
+    --rune-primary: #ff6b42;
+    --rune-secondary: #ff9c80;
+    --rune-gold: #e69c3a;
+    --rune-divine: #ff4d1a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image: radial-gradient(circle at 50% 0%, rgba(255, 77, 26, 0.08) 0%, transparent 65%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 36px 16px;
+  }
+
+  .status-window {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-rune);
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(255, 77, 26, 0.04);
+    padding: 32px 38px;
+  }
+
+  .nav-back {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.18s ease;
+  }
+
+  .nav-back:hover {
+    color: var(--rune-primary);
+  }
+
+  .stat-block {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(45, 30, 33, 0.7);
+  }
+
+  .stat-block:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .stat-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-size: 1rem;
+  }
+
+  .stat-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-key {
+    color: var(--text-muted);
+    min-width: 215px;
+    font-size: 0.95rem;
+  }
+
+  .stat-val {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .stat-sub-group {
+    margin-top: 8px;
+    padding-left: 18px;
+    border-left: 1px solid var(--border-rune);
+    width: 100%;
+  }
+
+  .stat-sub-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 7px;
+    font-size: 0.96rem;
+  }
+
+  .stat-sub-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-sub-key {
+    color: var(--text-muted);
+    min-width: 197px;
+    font-size: 0.9rem;
+  }
+
+  .rune-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 9px;
+    flex: 1;
+  }
+
+  .rune-link {
+    display: inline-block;
+    color: var(--rune-primary);
+    background: rgba(255, 107, 66, 0.06);
+    border: 1px solid rgba(255, 107, 66, 0.28);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+
+  .rune-link:hover {
+    background: rgba(255, 107, 66, 0.16);
+    border-color: var(--rune-primary);
+    box-shadow: 0 0 10px rgba(255, 107, 66, 0.3);
+    color: #ffffff;
+  }
+
+  .rune-link.divine {
+    color: #ff8566;
+    background: rgba(255, 77, 26, 0.09);
+    border-color: rgba(255, 77, 26, 0.4);
+  }
+
+  .rune-link.divine:hover {
+    background: rgba(255, 77, 26, 0.2);
+    border-color: var(--rune-divine);
+    box-shadow: 0 0 12px rgba(255, 77, 26, 0.38);
+    color: #ffffff;
+  }
+
+  .rune-link.supreme {
+    color: #f0b254;
+    background: rgba(230, 156, 58, 0.07);
+    border-color: rgba(230, 156, 58, 0.32);
+  }
+
+  .rune-link.supreme:hover {
+    background: rgba(230, 156, 58, 0.17);
+    border-color: var(--rune-gold);
+    box-shadow: 0 0 12px rgba(230, 156, 58, 0.32);
+    color: #ffffff;
+  }
+
+  .rune-link.consumed {
+    color: var(--text-muted);
+    background: rgba(140, 123, 126, 0.05);
+    border-color: rgba(140, 123, 126, 0.25);
+    opacity: 0.72;
+  }
+
+  .rune-link.consumed:hover {
+    opacity: 1;
+    color: #d6c8ca;
+    background: rgba(140, 123, 126, 0.15);
+    border-color: rgba(168, 150, 153, 0.45);
+    box-shadow: 0 0 10px rgba(168, 150, 153, 0.2);
+  }
+
+  /* Всплывающее окно описания (стековые окна) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 5, 6, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.18s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-window {
+    background: #181113;
+    border: 1px solid var(--rune-primary);
+    box-shadow: 0 0 35px rgba(255, 77, 26, 0.2), 0 20px 50px rgba(0, 0, 0, 0.9);
+    border-radius: 6px;
+    max-width: 580px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 26px 28px;
+    position: relative;
+    animation: popIn 0.18s ease forwards;
+  }
+
+  @keyframes popIn {
+    from { transform: translateY(8px) scale(0.98); }
+    to { transform: translateY(0) scale(1); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: transparent;
+    border: 1px solid var(--border-rune);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .modal-close:hover {
+    color: #ffffff;
+    border-color: var(--rune-primary);
+    background: rgba(255, 107, 66, 0.12);
+  }
+
+  .modal-tag {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--rune-gold);
+    margin-bottom: 4px;
+  }
+
+  .modal-title {
+    font-size: 1.35rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-right: 30px;
+  }
+
+  .modal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-rune);
+    font-size: 0.86rem;
+  }
+
+  .meta-badge {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-rune);
+    padding: 2px 9px;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  .meta-badge strong {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .modal-body {
+    font-size: 0.96rem;
+    color: var(--text-main);
+    line-height: 1.65;
+  }
+
+  .modal-body p {
+    margin-bottom: 10px;
+  }
+
+  .modal-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .modal-quote {
+    font-style: italic;
+    color: #ffc2b3;
+    border-left: 2px solid var(--rune-primary);
+    padding-left: 12px;
+    margin: 10px 0;
+  }
+
+  .modal-warning {
+    color: #ff9c80;
+    background: rgba(255, 77, 26, 0.09);
+    border: 1px solid rgba(255, 77, 26, 0.28);
+    padding: 9px 12px;
+    border-radius: 5px;
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .modal-body ul {
+    margin: 6px 0 10px 18px;
+  }
+
+  .modal-body li {
+    margin-bottom: 5px;
+  }
+
+  .enchantments-block {
+    margin-top: 12px;
+  }
+
+  .enchantments-header {
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .status-window {
+      padding: 22px 18px;
+    }
+    .stat-key, .stat-sub-key {
+      min-width: 100%;
+      margin-bottom: 2px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="status-window">
+  <a href="index.html" class="nav-back">&larr; Вернуться к списку носителей</a>
+
+  <!-- БАЗОВЫЕ ПАРАМЕТРЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Имя:</span>
+      <span class="stat-val">Regis</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Истинное Имя:</span>
+      <span class="stat-val" style="color: var(--text-muted);">—</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг:</span>
+      <span class="stat-val">Верховный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Класс:</span>
+      <span class="stat-val">Титан</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ядра души:</span>
+      <span class="stat-val">[7/7]</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Фрагменты души:</span>
+      <span class="stat-val">[7000/7000]</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Пламя:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="flame">[6999/7000]</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ВОСПОМИНАНИЯ И ЭХО -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Воспоминания:</span>
+      <div class="rune-list">
+        <span class="rune-link" data-entry="mem-directed-wrath">[Направленная Ярость]</span>
+        <span class="rune-link supreme" data-entry="mem-divine-hammer">[Молот Божественного Кузнеца]</span>
+        <span class="rune-link consumed" data-entry="mem-dim-stigmata">[Стигмата Правителя]</span>
+        <span class="rune-link consumed" data-entry="mem-dim-crown">[Осколок Расколотого Венца]</span>
+        <span class="rune-link consumed" data-entry="mem-dim-blood">[Кровь Непокорённого Солнца]</span>
+      </div>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Эхо:</span>
+      <span class="stat-val" style="color: var(--text-muted);">—</span>
+    </div>
+  </div>
+
+  <!-- АТРИБУТЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Атрибуты:</span>
+      <div class="rune-list">
+        <span class="rune-link divine" data-entry="attr-flame-divinity">[Пламя Божественности]</span>
+        <span class="rune-link" data-entry="attr-fire">[Огонь]</span>
+        <span class="rune-link" data-entry="attr-forgotten-flame">[Забытое Пламя]</span>
+        <span class="rune-link" data-entry="attr-unsurpassed">[Непревзойденность]</span>
+        <span class="rune-link" data-entry="attr-destruction">[Разрушение]</span>
+        <span class="rune-link" data-entry="attr-supremacy">[Превосходство]</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- АСПЕКТ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Аспект:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="aspect-wrath">[Гнев]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг Аспекта:</span>
+      <span class="stat-val" style="color: #ff8566;">Божественный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Способности Аспекта:</span>
+      <div class="stat-sub-group">
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Дремлющая:</span>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="ab-dormant">[Раскаление]</span>
+            <span class="rune-link supreme" data-entry="ab-dormant-feature">[Раскаление (Особенность)]</span>
+          </div>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Пробуждённая:</span>
+          <span class="rune-link" data-entry="ab-awakened">[Воплощение Пламени]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Вознесённая:</span>
+          <span class="rune-link" data-entry="ab-ascended">[Формирование Пламени]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Трансцендентная:</span>
+          <span class="rune-link" data-entry="ab-transcendent">[Аватар Гнева]</span>
+        </div>
+      </div>
+    </div>
+    <div class="stat-line" style="margin-top: 10px;">
+      <span class="stat-key">Наследие Аспекта:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="legacy">[Пепел Мёртвого Бога]</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ДОМЕН И НЕДОСТАТОК -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Домен:</span>
+      <span class="stat-val">
+        <span class="rune-link supreme" data-entry="domain">[Выжженная Земля]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Недостаток:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="flaw">[Абсолютная Гордыня]</span>
+      </span>
+    </div>
+  </div>
+
+</div>
+
+<!-- КОНТЕЙНЕР ДЛЯ МОДАЛЬНЫХ ОКОН -->
+<div id="modalContainer"></div>
+
+<script>
+  const entries = {
+    "flame": {
+      tag: "Состояние Души • Первородный Жар",
+      title: "Пламя [6999/7000]",
+      meta: [
+        { label: "Предел", value: "1000 × Класс" },
+        { label: "Статус", value: "На грани пика" }
+      ],
+      body: `
+        <p>Ты существуешь не только как тело и душа, но и как <strong>Пламя</strong>. Твоя душа постоянно горит, постепенно расходуя показатель Пламени с течением времени. Максимальный предел Пламени всегда равен максимальному количеству фрагментов души (<code>1000 × Класс</code>).</p>
+        <p><strong>Защита и уязвимость:</strong> Обычные физические и духовные атаки не способны нанести прямой вред твоему Пламени или снизить его показатель — разве что косвенно, вынуждая расходовать запас на исцеление через <span class="rune-link" data-entry="attr-forgotten-flame">[Забытое Пламя]</span>.</p>
+        <p>Извне Пламя может быть напрямую уменьшено (потушено, словно пожар) исключительно чужими Аспектными Способностями или особыми видами Колдовства.</p>
+        <div class="modal-warning">
+          <strong>Исключение:</strong> Эту защиту способна пробить и подавить Воля Верховного (или существ рангами выше), а также атаки, несущие в себе противоположные концепты — первородный холод, вода, бездна и т.д.
+        </div>
+        <p style="margin-top: 10px;"><strong>Голод и источники топлива:</strong> Поддерживать горение исключительно за счёт собственной эссенции и воздуха вокруг невозможно. Необходимо непрерывно сжигать материю окружающего мира, убивать врагов, поглощая их суть, либо потреблять осколки души, Воспоминания, Эхо и иные редкие, уникальные материалы.</p>
+        <p><strong>Баланс эссенции:</strong> Расход собственной эссенции души позволяет лишь замедлить естественное угасание Пламени, но не остановить его. Кроме того, эссенция постоянно требуется для усиления тела, подпитки Воспоминаний и их призыва или отзыва.</p>
+        <p><strong>Цена эволюции (Потребление по Классам):</strong> С ростом Класса естественный расход Пламени многократно возрастает. Если Вознесённый Зверь способен прожить пару месяцев на небольшой горке хвороста, то Вознесённый Титан пожирает целые леса, и этого не хватает даже на неделю. По этой причине на уровне Трансцендентности теоретически возможно достичь лишь класса Дьявола, сжигая всю свою эссенцию как топливо — полноценно поддерживать высшие классы позволяет лишь ранг Верховного, когда сам мир вокруг начинает гореть, давая неисчерпаемый поток топлива.</p>
+        <p><strong>Достижение нового класса (Закалка):</strong> Необходимо довести душу до предела насыщения (заполнить условие по фрагментам души) и <em>раскалить её дотла</em> — достичь абсолютного предела шкалы Пламени хотя бы на мгновение. Сам по себе перегрев души ничем не грозит, но достичь его крайне тяжело: нужно долгое время пересиливать естественный расход Пламени, поэтому переход на новый класс возможен лишь тогда, когда у тебя гарантированно хватит топлива для поддержания нового Ядра Души.</p>
+        <div class="modal-warning">
+          <strong>Цена затухания:</strong> Если Пламя затухнет и достигнет 0, Ядро Души окончательно затухнет и разрушится.
+        </div>
+      `
+    },
+
+    /* ВОСПОМИНАНИЯ */
+    "mem-directed-wrath": {
+      tag: "Воспоминание",
+      title: "[Направленная Ярость]",
+      meta: [
+        { label: "Тип", value: "Амулет" },
+        { label: "Ранг", value: "Трансцендентный" },
+        { label: "Уровень", value: "IV" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Когда ярость ослепляет разум, лишь железная воля способна удержать клинок на верном пути».
+        </div>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Зачарования</div>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="charm-purity">[Чистота]</span>
+            <span class="rune-link" data-entry="charm-goal">[Цель]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-purity": {
+      tag: "Зачарование • Пассивное",
+      title: "[Чистота]",
+      meta: [
+        { label: "Источник", value: "[Направленная Ярость]" }
+      ],
+      body: `<p>Ускоряет восстановление ментальных сил и очищает разум от усталости и помутнения.</p>`
+    },
+    "charm-goal": {
+      tag: "Зачарование • Активное",
+      title: "[Цель]",
+      meta: [
+        { label: "Источник", value: "[Направленная Ярость]" }
+      ],
+      body: `<p>Позволяет задать самому себе строгую команду и затем неуклонно придерживаться её. Пока <strong>[Цель]</strong> активна, ты действуешь, полностью игнорируя собственную волю в процессе: это дарует фактический иммунитет к ментальным атакам и искажениям рассудка, а также позволяет продолжать действовать даже без сознания — буквально тащит твоё тело по заданной изначально команде.</p>`
+    },
+    "mem-divine-hammer": {
+      tag: "Воспоминание",
+      title: "[Молот Божественного Кузнеца]",
+      meta: [
+        { label: "Тип", value: "Инструмент" },
+        { label: "Ранг", value: "Верховный" },
+        { label: "Уровень", value: "VI" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «В горниле богов любая материя обретает право на величие, если кузнец готов вложить в удар частицу собственной бессмертной сути».
+        </div>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Зачарования</div>
+          <div class="rune-list">
+            <span class="rune-link supreme" data-entry="charm-reforge">[Перековка Сути]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-reforge": {
+      tag: "Зачарование • Активное",
+      title: "[Перековка Сути]",
+      meta: [
+        { label: "Источник", value: "[Молот Божественного Кузнеца]" }
+      ],
+      body: `<p>Позволяет «перековать» любой раскалённый Пламенем материал, навсегда вложив в него часть Пламени, твоей души и плоти. Многократно повышает качество и ранг материала, делая его словно добытым с твоего собственного тела (Верховного Титана). Работает на любой вид материи.</p>`
+    },
+    "mem-dim-stigmata": {
+      tag: "Воспоминание",
+      title: "[Стигмата Правителя]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Древний крест, туго оплетённый иссохшим чёрным терновником. В его шипах застыла неукротимая воля и несломленный Дух Человечества, некогда бросившего вызов самой судьбе и богам».
+        </div>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-unsurpassed">[Непревзойденность]</span>
+        </div>
+      `
+    },
+    "mem-dim-crown": {
+      tag: "Воспоминание",
+      title: "[Осколок Расколотого Венца]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Боги не умирают тихо. Когда его тело обратилось в прах, а тень растворилась в вечности Смерти, последний вздох умирающего титана превратился в проклятие, способное ранить саму ткань бытия».
+        </div>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-destruction">[Разрушение]</span>
+        </div>
+      `
+    },
+    "mem-dim-blood": {
+      tag: "Воспоминание",
+      title: "[Кровь Непокорённого Солнца]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Даже лишившись души, воли и царства, он отказался признать поражение. Его ярость оказалась тяжелее самой вечности, оставив шрам на законах мира, который не затянется никогда».
+        </div>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-supremacy">[Превосходство]</span>
+        </div>
+      `
+    },
+
+    /* АТРИБУТЫ */
+    "attr-flame-divinity": {
+      tag: "Атрибут",
+      title: "[Пламя Божественности]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `<p>В твоей душе горит искра божественности, наделяющая тебя огромным запасом эссенции, природной властью над стихиями и сопротивлением к порче и проклятиям.</p>`
+    },
+    "attr-fire": {
+      tag: "Атрибут",
+      title: "[Огонь]",
+      meta: [
+        { label: "Тип", value: "Врождённый • Наследие Бога Солнца" }
+      ],
+      body: `<p>Любые связанные концепции, явления и атаки Огня не ранят тебя — напротив, они питают и раскаляют твоё Пламя.</p>`
+    },
+    "attr-forgotten-flame": {
+      tag: "Атрибут",
+      title: "[Забытое Пламя]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `<p>Твоё тело и душа способны к непрерывному самовосстановлению, потребляя для этого запас твоего Пламени.</p>`
+    },
+    "attr-unsurpassed": {
+      tag: "Атрибут",
+      title: "[Непревзойденность]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `<p>Ты полностью лишён чувства боли.</p>`
+    },
+    "attr-destruction": {
+      tag: "Атрибут",
+      title: "[Разрушение]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `<p>Твоё Пламя обретает силу поражать не только материальную оболочку, но и душу, а также любые иные формы существования твоих врагов, многократно усиливая разрушительную мощь каждого проявления твоего огня.</p>`
+    },
+    "attr-supremacy": {
+      tag: "Атрибут",
+      title: "[Превосходство]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `<p>Атаки существ, уступающих тебе по рангу или классу, не способны нанести вред твоему Пламени — вместо этого они лишь сильнее раскаляют его.</p>`
+    },
+
+    /* АСПЕКТ И СПОСОБНОСТИ */
+    "aspect-wrath": {
+      tag: "Аспект",
+      title: "[Гнев]",
+      meta: [
+        { label: "Ранг Аспекта", value: "Божественный" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Эмоции сильны, особенно сильны эмоции божества. Древний, мертвый бог лишился своего тела, его душа была расколота, его разум был разрушен, его воля была подавлена, концепт перестал существовать, царство было забыто, даже его тень растворилась под давлением вечности Смерти. Остался лишь Гнев».
+        </div>
+      `
+    },
+    "ab-dormant": {
+      tag: "Способность Аспекта",
+      title: "[Раскаление]",
+      meta: [
+        { label: "Ступень", value: "Дремлющая" }
+      ],
+      body: `
+        <p>Используя Пламя, ты можешь раскалять своё тело, пространство вокруг или любые объекты, создавая экстремальное повышение температуры, пропитанное Пламенем и эссенцией.</p>
+        <p>Обладает уникальной <span class="rune-link supreme" data-entry="ab-dormant-feature">[Особенностью]</span> при воздействии на Плетение Воспоминаний и Эхо.</p>
+      `
+    },
+    "ab-dormant-feature": {
+      tag: "Способность Аспекта • Взаимодействие с Плетением",
+      title: "[Раскаление (Особенность)]",
+      meta: [
+        { label: "Тип", value: "Модификация узлов" }
+      ],
+      body: `
+        <ul>
+          <li><strong>Временное усиление:</strong> Раскалив Воспоминания или Эхо, ты повышаешь их общую эффективность, временно поднимая их в силе на пару уровней или даже на целый ранг выше.</li>
+          <li><strong>Риск разрушения:</strong> Если накалять предмет слишком долго или слишком сильно, это неминуемо разрушит Воспоминание или Эхо.</li>
+          <li><strong>Перековка узлов:</strong> На самом пределе накалки — за мгновение до разрушения — возможно заменять узлы плетения без повреждения самого плетения. Таким образом можно улучшать или ослаблять Воспоминания/Эхо по уровню и рангу.</li>
+        </ul>
+        <div class="modal-warning">
+          <strong>Ограничения модификации:</strong>
+          <ul>
+            <li><strong>Ограничение материала:</strong> Чем сильнее разница итогового ранга/уровня с оригиналом, тем нестабильнее предмет (Пробуждённое Воспоминание 1-го уровня невозможно сделать Трансцендентным 7-го или выше из-за предела базового материала).</li>
+            <li><strong>Ограничение по зачарованиям:</strong> Нельзя опустить уровень Воспоминания ниже количества его чар (Воспоминание 5-го уровня с пятью чарами нельзя сделать 4-м уровнем, но можно поднять до 6-го).</li>
+          </ul>
+        </div>
+      `
+    },
+    "ab-awakened": {
+      tag: "Способность Аспекта",
+      title: "[Воплощение Пламени]",
+      meta: [
+        { label: "Ступень", value: "Пробуждённая" }
+      ],
+      body: `<p>Расходует внутренний запас Пламени и воплощает его в физическую реальность. Позволяет свободно манипулировать воплощённым огнём — от сжатых огненных шаров до всепоглощающих потоков пламени, подобных дыханию дракона.</p>`
+    },
+    "ab-ascended": {
+      tag: "Способность Аспекта",
+      title: "[Формирование Пламени]",
+      meta: [
+        { label: "Ступень", value: "Вознесённая" }
+      ],
+      body: `<p>Позволяет изменять форму и плотность <em>Воплощённого Пламени</em>. Ты можешь придать ему любой облик и свойства: от сжатой стрелы из Пламени, взрывающейся после выпускания, до клинка чистого Пламени, способного рассекать сквозь любую преграду.</p>`
+    },
+    "ab-transcendent": {
+      tag: "Способность Аспекта • Трансформация",
+      title: "[Аватар Гнева]",
+      meta: [
+        { label: "Ступень", value: "Трансцендентная" }
+      ],
+      body: `
+        <p>Полностью сжигает твоё тело и душу, увеличивая текущее Пламя и воплощая тебя в реальность исключительно в виде живой сущности чистого Пламени.</p>
+        <p>Отмена трансформации немедленно расходует полученное при сжигании Пламя для воссоздания тела и души с помощью атрибута <span class="rune-link" data-entry="attr-forgotten-flame">[Забытое Пламя]</span>.</p>
+      `
+    },
+    "legacy": {
+      tag: "Наследие Аспекта",
+      title: "[Пепел Мёртвого Бога]",
+      meta: [
+        { label: "Ступени", value: "6 / 6 открыто" }
+      ],
+      body: `
+        <p>Поэтапное постижение истинной истории древнего Мёртвого Бога (-неизвестно-), ставшего прародителем Гнева:</p>
+        <ul>
+          <li><strong>Шаг I — Имя:</strong> Раскрыть, как смертные называли -неизвестно- &rarr; <span class="rune-link consumed" data-entry="mem-dim-stigmata">[Стигмата Правителя]</span></li>
+          <li><strong>Шаг II — Происхождение:</strong> Узнать, как зародился -неизвестно- &rarr; <span class="rune-link" data-entry="mem-directed-wrath">[Направленная Ярость]</span></li>
+          <li><strong>Шаг III — Смерть:</strong> Узнать, как пал -неизвестно- &rarr; <span class="rune-link consumed" data-entry="mem-dim-crown">[Осколок Расколотого Венца]</span></li>
+          <li><strong>Шаг IV — Культ:</strong> Узнать, какой народ поклонялся -неизвестно- и что с ними стало &rarr; <span class="rune-link supreme" data-entry="mem-divine-hammer">[Молот Божественного Кузнеца]</span></li>
+          <li><strong>Шаг V — Истина:</strong> Понять, как -неизвестно- смог оставить отпечаток своих эмоций на самом мироздании &rarr; <span class="rune-link consumed" data-entry="mem-dim-blood">[Кровь Непокорённого Солнца]</span></li>
+          <li><strong>Шаг VI — Истинное Имя -неизвестно-:</strong> Финальное постижение &rarr; <span class="rune-link divine" data-entry="know-flame-true-name">[Истинное Имя Пламени]</span></li>
+        </ul>
+      `
+    },
+    "know-flame-true-name": {
+      tag: "Ступень Наследия • Знание",
+      title: "[Истинное Имя Пламени]",
+      meta: [
+        { label: "Тип", value: "Колдовство Имён" }
+      ],
+      body: `<p>Включает в себя истинные имена всех видов огня и родственных структур, а также истинные имена <em>желания, божественности, тепла, температуры</em> и даже самого <em>Бога Солнца</em>, иных божеств и духов, связанных с Пламенем.</p>`
+    },
+    "domain": {
+      tag: "Домен",
+      title: "[Выжженная Земля]",
+      meta: [],
+      body: `
+        <div class="modal-quote">
+          «Где ступает владыка пепла, там не остаётся ничего, кроме пищи для его огня».
+        </div>
+        <p>Покорённые владения обращаются в <strong>Выжженную Землю</strong> — безжизненную пустошь раскалённого пепла и неугасимого жара, в которой всё сущее, способное гореть, неизбежно приносится в жертву твоему Пламени.</p>
+        <p>Пространство Домена источает непрерывное испепеляющее давление твоего Пламени. Его жар настолько неистовый и всепоглощающий, что противостоять ему способны лишь иные Верховные или редчайшие, исключительные Трансцендентные.</p>
+        <p><strong>Влияние на подчинённых:</strong> Связанные с Доменом слуги не обретают прямого прироста физической силы, но получают полный иммунитет к испепеляющему воздействию Выжженной Земли и способность частично проявлять ослабленный отголосок Домена вокруг себя за пределами твоих владений. Чем больше проводников Домена собирается вместе, тем нестерпимее становится жар вокруг них и тем глубже они несут с собой законы Выжженной Земли.</p>
+      `
+    },
+    "flaw": {
+      tag: "Недостаток",
+      title: "[Абсолютная Гордыня]",
+      meta: [],
+      body: `<p>Ты испытываешь непереносимую ярость, ненависть и презрение к любым живым и мёртвым существам, рождённым в иных Божественных или Смертных Царствах.</p>`
+    }
+  };
+
+  const modalContainer = document.getElementById("modalContainer");
+  let zIndexCounter = 1000;
+
+  function openRune(key) {
+    const data = entries[key];
+    if (!data) return;
+
+    zIndexCounter += 10;
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    backdrop.style.zIndex = zIndexCounter;
+
+    const offset = (modalContainer.children.length) * 14;
+
+    const tagHtml = data.tag ? `<div class="modal-tag">${data.tag}</div>` : "";
+    const metaHtml = (data.meta && data.meta.length > 0)
+      ? `<div class="modal-meta">${data.meta.map(m => `<div class="meta-badge">${m.label}: <strong>${m.value}</strong></div>`).join("")}</div>`
+      : "";
+
+    backdrop.innerHTML = `
+      <div class="modal-window" style="transform: translate(${offset}px, ${offset}px);">
+        <button class="modal-close" title="Закрыть">✕</button>
+        ${tagHtml}
+        <h2 class="modal-title">${data.title}</h2>
+        ${metaHtml}
+        <div class="modal-body">${data.body}</div>
+      </div>
+    `;
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest(".modal-close")) {
+        backdrop.remove();
+      }
+    });
+
+    modalContainer.appendChild(backdrop);
+  }
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest(".rune-link");
+    if (link) {
+      const key = link.getAttribute("data-entry");
+      openRune(key);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalContainer.lastElementChild) {
+      modalContainer.lastElementChild.remove();
+    }
+  });
+</script>
+
+</body>
+</html>

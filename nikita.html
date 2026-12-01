@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Никита — Статус</title>
+<style>
+  :root {
+    --bg-dark: #0a0910;
+    --bg-panel: #110f1a;
+    --border-rune: #27223b;
+    --text-main: #e3dfee;
+    --text-muted: #857e9c;
+    --rune-primary: #bb9af7;
+    --rune-secondary: #c084fc;
+    --rune-gold: #e0af68;
+    --rune-divine: #f7768e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image: radial-gradient(circle at 50% 0%, rgba(187, 154, 247, 0.08) 0%, transparent 65%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 36px 16px;
+  }
+
+  .status-window {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-rune);
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(187, 154, 247, 0.04);
+    padding: 32px 38px;
+  }
+
+  .nav-back {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.18s ease;
+  }
+
+  .nav-back:hover {
+    color: var(--rune-primary);
+  }
+
+  .stat-block {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(39, 34, 59, 0.7);
+  }
+
+  .stat-block:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .stat-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-size: 1rem;
+  }
+
+  .stat-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-key {
+    color: var(--text-muted);
+    min-width: 215px;
+    font-size: 0.95rem;
+  }
+
+  .stat-val {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .stat-sub-group {
+    margin-top: 8px;
+    padding-left: 18px;
+    border-left: 1px solid var(--border-rune);
+    width: 100%;
+  }
+
+  .stat-sub-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 7px;
+    font-size: 0.96rem;
+  }
+
+  .stat-sub-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-sub-key {
+    color: var(--text-muted);
+    min-width: 197px;
+    font-size: 0.9rem;
+  }
+
+  .rune-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 9px;
+    flex: 1;
+  }
+
+  .rune-link {
+    display: inline-block;
+    color: var(--rune-primary);
+    background: rgba(187, 154, 247, 0.06);
+    border: 1px solid rgba(187, 154, 247, 0.28);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+
+  .rune-link:hover {
+    background: rgba(187, 154, 247, 0.16);
+    border-color: var(--rune-primary);
+    box-shadow: 0 0 10px rgba(187, 154, 247, 0.32);
+    color: #ffffff;
+  }
+
+  .rune-link.divine {
+    color: #fda4af;
+    background: rgba(247, 118, 142, 0.08);
+    border-color: rgba(247, 118, 142, 0.35);
+  }
+
+  .rune-link.divine:hover {
+    background: rgba(247, 118, 142, 0.18);
+    border-color: var(--rune-divine);
+    box-shadow: 0 0 12px rgba(247, 118, 142, 0.35);
+    color: #ffffff;
+  }
+
+  .rune-link.supreme {
+    color: #e0af68;
+    background: rgba(224, 175, 104, 0.07);
+    border-color: rgba(224, 175, 104, 0.32);
+  }
+
+  .rune-link.supreme:hover {
+    background: rgba(224, 175, 104, 0.17);
+    border-color: var(--rune-gold);
+    box-shadow: 0 0 12px rgba(224, 175, 104, 0.32);
+    color: #ffffff;
+  }
+
+  /* Всплывающее окно описания (стековые окна) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 5, 10, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.18s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-window {
+    background: #151221;
+    border: 1px solid var(--rune-primary);
+    box-shadow: 0 0 35px rgba(187, 154, 247, 0.2), 0 20px 50px rgba(0, 0, 0, 0.9);
+    border-radius: 6px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 26px 28px;
+    position: relative;
+    animation: popIn 0.18s ease forwards;
+  }
+
+  @keyframes popIn {
+    from { transform: translateY(8px) scale(0.98); }
+    to { transform: translateY(0) scale(1); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: transparent;
+    border: 1px solid var(--border-rune);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .modal-close:hover {
+    color: #ffffff;
+    border-color: var(--rune-primary);
+    background: rgba(187, 154, 247, 0.12);
+  }
+
+  .modal-tag {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--rune-gold);
+    margin-bottom: 4px;
+  }
+
+  .modal-title {
+    font-size: 1.35rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-right: 30px;
+  }
+
+  .modal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-rune);
+    font-size: 0.86rem;
+  }
+
+  .meta-badge {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-rune);
+    padding: 2px 9px;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  .meta-badge strong {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .modal-body {
+    font-size: 0.96rem;
+    color: var(--text-main);
+    line-height: 1.65;
+  }
+
+  .modal-body p {
+    margin-bottom: 10px;
+  }
+
+  .modal-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .modal-quote {
+    font-style: italic;
+    color: #ddd6fe;
+    border-left: 2px solid var(--rune-primary);
+    padding-left: 12px;
+    margin: 10px 0;
+  }
+
+  .modal-warning {
+    color: #fda4af;
+    background: rgba(247, 118, 142, 0.08);
+    border: 1px solid rgba(247, 118, 142, 0.25);
+    padding: 9px 12px;
+    border-radius: 5px;
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .modal-body ul {
+    margin: 6px 0 10px 18px;
+  }
+
+  .modal-body li {
+    margin-bottom: 5px;
+  }
+
+  .enchantments-block {
+    margin-top: 12px;
+  }
+
+  .enchantments-header {
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .status-window {
+      padding: 22px 18px;
+    }
+    .stat-key, .stat-sub-key {
+      min-width: 100%;
+      margin-bottom: 2px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="status-window">
+  <a href="index.html" class="nav-back">&larr; Вернуться к списку носителей</a>
+
+  <!-- БАЗОВЫЕ ПАРАМЕТРЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Имя:</span>
+      <span class="stat-val">Никита</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Истинное Имя:</span>
+      <span class="stat-val" style="color: #ffffff;">Хлорофит</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг:</span>
+      <span class="stat-val">Верховный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Класс:</span>
+      <span class="stat-val">Зверь</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ядра души:</span>
+      <span class="stat-val">[1/1]</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Фрагменты души:</span>
+      <span class="stat-val">[1000/1000]</span>
+    </div>
+  </div>
+
+  <!-- ВОСПОМИНАНИЯ И ЭХО -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Воспоминания:</span>
+      <div class="rune-list">
+        <span class="rune-link" data-entry="relic-chisel">[Резец Непостоянства]</span>
+        <span class="rune-link" data-entry="relic-tuning">[Камертон Безмолвного Хора]</span>
+        <span class="rune-link supreme" data-entry="relic-needle">[Игла Алмазной Нити]</span>
+        <span class="rune-link supreme" data-entry="relic-spindle">[Веретено Блуждающей Нити]</span>
+      </div>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Эхо:</span>
+      <span class="stat-val" style="color: var(--text-muted);">—</span>
+    </div>
+  </div>
+
+  <!-- АТРИБУТЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Атрибуты:</span>
+      <div class="rune-list">
+        <span class="rune-link" data-entry="attr-threads">[Вне Нитей]</span>
+        <span class="rune-link" data-entry="attr-infinite">[Бесконечное Колдовство]</span>
+        <span class="rune-link supreme" data-entry="attr-choice">[Выбор]</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- АСПЕКТ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Аспект:</span>
+      <span class="stat-val">
+        <span class="rune-link supreme" data-entry="aspect-main">[Воплощение Хаоса]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг Аспекта:</span>
+      <span class="stat-val" style="color: var(--rune-gold);">Священный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Способности Аспекта:</span>
+      <div class="stat-sub-group">
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Врождённая:</span>
+          <span class="rune-link" data-entry="ab-dormant">[Слепой Жребий]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Пробуждённая:</span>
+          <span class="rune-link" data-entry="ab-awakened">[Я вижу]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Вознесённая:</span>
+          <span class="rune-link" data-entry="ab-ascended">[Бросок Кости]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Трансцендентная:</span>
+          <span class="rune-link" data-entry="ab-transcendent">[Воплощение Вероятности]</span>
+        </div>
+      </div>
+    </div>
+    <div class="stat-line" style="margin-top: 10px;">
+      <span class="stat-key">Наследие Аспекта:</span>
+      <span class="stat-val">
+        <span class="rune-link supreme" data-entry="legacy-main">[Путь Четырёх Столпов]</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ДОМЕН И ИЗЪЯН -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Домен:</span>
+      <span class="stat-val">
+        <span class="rune-link" data-entry="domain-king">[Король]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Изъян:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="flaw-jester">[Шут]</span>
+      </span>
+    </div>
+  </div>
+
+</div>
+
+<!-- КОНТЕЙНЕР ДЛЯ МОДАЛЬНЫХ ОКОН -->
+<div id="modalContainer"></div>
+
+<script>
+  const entries = {
+    "aspect-main": {
+      tag: "Аспект",
+      title: "[Воплощение Хаоса]",
+      meta: [
+        { label: "Ранг Аспекта", value: "Священный" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Там, где Ткач сплетает неизбежность, ты проводишь лезвием по натянутым нитям. Твоя природа не терпит предопределённости, превращая каждый миг в развилку, а каждый шаг — в бросок кости».
+        </div>
+      `
+    },
+
+    /* АТРИБУТЫ */
+    "attr-threads": {
+      tag: "Атрибут",
+      title: "[Вне Нитей]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `<p>Носитель вырезан из Гобелена Судьбы. Пророчества, предсказания будущего и способности, опирающиеся на предопределённость (включая оракулов), на него не действуют и не способны отследить его шаги.</p>`
+    },
+    "attr-infinite": {
+      tag: "Атрибут",
+      title: "[Бесконечное Колдовство]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `
+        <p>Позволяет осознавать любые виды Колдовства на подсознательном уровне и многократно ускоряет процесс их изучения.</p>
+        <p>Любой процесс Колдовства протекает значительно быстрее, почти мгновенно: Эхо и Воспоминания призываются и отзываются без задержки, Стихи Формирования сливаются в один слитный звук из множества Имён, наложенных друг на друга, а эффект рунических массивов ускоряется до невообразимого. Эффект ускорения влияет на любое Колдовство, которое взаимодействует с носителем атрибута.</p>
+        <div class="modal-warning">
+          <strong>Побочный эффект:</strong> Из-за чудовищного ускорения защитные печати, барьеры и рунические массивы выгорают почти мгновенно.
+        </div>
+      `
+    },
+    "attr-choice": {
+      tag: "Атрибут Родословной Незера",
+      title: "[Выбор]",
+      meta: [
+        { label: "Источник", value: "Принц Подземного Мира" }
+      ],
+      body: `
+        <p>Родословная Принца Подземного Мира, Демона Выбора — наследие, которого не должно существовать в этом мире, ведь Демоны были лишены права оставлять потомство, и даже сам Незер никогда не создавал собственной родословной.</p>
+        <p>Вопреки законам мироздания, эта запретная кровь дарует душе свободу определять собственную природу, позволяя адаптировать свою эссенцию под любой другой элемент, если его суть поддаётся воссозданию. При конвертации неизбежно теряется часть энергии; объём потерь обратно пропорционален глубине понимания выбранного элемента.</p>
+      `
+    },
+
+    /* СПОСОБНОСТИ АСПЕКТА */
+    "ab-dormant": {
+      tag: "Способность Аспекта",
+      title: "[Слепой Жребий]",
+      meta: [
+        { label: "Ступень", value: "Врождённая" }
+      ],
+      body: `
+        <p>Вносит элемент непредсказуемого хаоса в простые физические действия и объекты — будь то случайный рикошет брошенного предмета, резкое изменение угла удара в последнюю долю секунды или неожиданное изменение его физических свойств.</p>
+        <p>Позволяет делать атаки и движения нечитаемыми даже без осознанного контроля вероятностей.</p>
+      `
+    },
+    "ab-awakened": {
+      tag: "Способность Аспекта",
+      title: "[Я вижу]",
+      meta: [
+        { label: "Ступень", value: "Пробуждённая" }
+      ],
+      body: `
+        <p>Позволяет заглядывать в ближайшее будущее на пару секунд вперёд, видя веер возможных вариантов развития событий и подсознательно оценивая их вероятности. Способность опирается на анализ множества факторов, а не на нити Судьбы (в мире Судьбы это позволяет почти безошибочно знать исход, оставаясь при этом свободным от предопределённости).</p>
+        <div class="modal-warning">
+          <strong>Риск:</strong> Среди бесконечности просматриваемых вероятностей легко случайно наткнуться на то, чего знать не следовало, и получить Скверну напрямую от собственного предвидения.
+        </div>
+      `
+    },
+    "ab-ascended": {
+      tag: "Способность Аспекта",
+      title: "[Бросок Кости]",
+      meta: [
+        { label: "Ступень", value: "Вознесённая" }
+      ],
+      body: `
+        <p>Случайным образом перетасовывает вероятности событий, доступных для просмотра через <span class="rune-link" data-entry="ab-awakened">[Я вижу]</span>. Даже если Судьба жёстко зафиксировала один исход на 100%, а остальные — на 0%, способность разбивает эту монополию и распределяет шансы между ограниченным числом случайных веток.</p>
+        <p>Сразу после активации носитель способен осознать новое распределение вероятностей, снова заглянув в будущее через <span class="rune-link" data-entry="ab-awakened">[Я вижу]</span>. Невероятные события при этом всё равно остаются бесконечно менее вероятными, чем мелкие бытовые случайности (потерял бдительность, поскользнулся) или самый частый исход (ничего особо не изменилось).</p>
+      `
+    },
+    "ab-transcendent": {
+      tag: "Способность Аспекта • Трансформация",
+      title: "[Воплощение Вероятности]",
+      meta: [
+        { label: "Ступень", value: "Трансцендентная" }
+      ],
+      body: `
+        <p>Носитель разделяется не на плотных физических клонов, а на бесконечное множество полупрозрачных версий самого себя, воплощающих все возможные варианты его существования в данный миг. Чем ниже вероятность конкретного события, тем слабее и бесплотнее соответству версия.</p>
+        <ul>
+          <li><strong>Перемещение:</strong> Сознание может мгновенно перескакивать в любую из версий, делая её настоящим телом. Фокус на маловероятной ветке требует обратно пропорционального количества эссенции — вплоть до объёмов, способных истощить даже Верховного.</li>
+          <li><strong>Инверсия Хаоса:</strong> Каждая призрачная версия по отдельности «еле существует», но при схлопывании вероятностей в одно максимально предсказуемое и логичное действие удар вбирает в себя вес бесконечного множества версий сразу (в мире Судьбы такой удар обрушивается с неисчислимой силой; в мире без Судьбы мощь прямо пропорциональна очевидности хода).</li>
+        </ul>
+      `
+    },
+
+    /* ДОМЕН */
+    "domain-king": {
+      tag: "Домен",
+      title: "[Король]",
+      meta: [],
+      body: `
+        <p>Домен не имеет физических границ и строится на скрытой связи обмана, неожиданности и личного выбора:</p>
+        <div class="rune-list" style="margin-top: 10px;">
+          <span class="rune-link" data-entry="dom-deception">[Обман]</span>
+          <span class="rune-link" data-entry="dom-folly">[Дурачество]</span>
+          <span class="rune-link" data-entry="dom-mundanity">[Обыденность]</span>
+          <span class="rune-link" data-entry="dom-prank">[Шалость]</span>
+        </div>
+      `
+    },
+    "dom-deception": {
+      tag: "Способность Домена",
+      title: "[Обман]",
+      meta: [
+        { label: "Домен", value: "[Король]" }
+      ],
+      body: `<p>Членом Домена становится любое существо (независимо от ранга, силы или способностей), которое носитель сумел обмануть, провести или застать врасплох. Чем больше существ связано этим клеймом, тем сильнее сам носитель.</p>`
+    },
+    "dom-folly": {
+      tag: "Способность Домена",
+      title: "[Дурачество]",
+      meta: [
+        { label: "Домен", value: "[Король]" }
+      ],
+      body: `
+        <p>Для любого члена Домена носитель способен единожды принудительно выбрать любой понравившийся вариант будущего из увиденных через <span class="rune-link" data-entry="ab-awakened">[Я вижу]</span>.</p>
+        <p>Выбор ограничен строгим временным окном, порогом допустимой вероятности и ощутимой тратой эссенции. Сразу после срабатывания выбранного события существо автоматически покидает Домен.</p>
+      `
+    },
+    "dom-mundanity": {
+      tag: "Способность Домена",
+      title: "[Обыденность]",
+      meta: [
+        { label: "Домен", value: "[Король]" }
+      ],
+      body: `<p>Принадлежность к Домену невозможно обнаружить без исключительной чувствительности к нитям Судьбы или колоссальной разницы в ранге. <span class="rune-link" data-entry="dom-deception">[Обман]</span> никак не конфликтует с чужой властью и не мешает жертве состоять в других Доменах.</p>`
+    },
+    "dom-prank": {
+      tag: "Способность Домена",
+      title: "[Шалость]",
+      meta: [
+        { label: "Домен", value: "[Король]" }
+      ],
+      body: `<p>На самого носителя никак не действуют чужие Домены, а его собственные атаки полностью игнорируют власть и волю Верховного — их невозможно отразить или заблокировать одной лишь волей.</p>`
+    },
+
+    /* НАСЛЕДИЕ И ИЗЪЯН */
+    "legacy-main": {
+      tag: "Наследие Аспекта",
+      title: "[Путь Четырёх Столпов]",
+      meta: [
+        { label: "Ступени", value: "4 / 4 открыто" }
+      ],
+      body: `
+        <p>Открывается по мере последовательного освоения четырёх направлений Колдовства по возрастанию их сложности:</p>
+        <ul>
+          <li>Руническое Колдовство &rarr; <span class="rune-link" data-entry="relic-chisel">[Резец Непостоянства]</span></li>
+          <li>Колдовство Формирования &rarr; <span class="rune-link" data-entry="relic-tuning">[Камертон Безмолвного Хора]</span></li>
+          <li>Алмазное Плетение &rarr; <span class="rune-link supreme" data-entry="relic-needle">[Игла Алмазной Нити]</span></li>
+          <li>Плетение Ткача &rarr; <span class="rune-link supreme" data-entry="relic-spindle">[Веретено Блуждающей Нити]</span></li>
+        </ul>
+      `
+    },
+    "flaw-jester": {
+      tag: "Изъян",
+      title: "[Шут]",
+      meta: [],
+      body: `<p>Никто не воспринимает носителя всерьёз — ни враги, ни союзники. Любая просьба, приказ, угроза или предупреждение о смертельной опасности звучат для окружающих как нелепая, смешная или горькая шутка.</p>`
+    },
+
+    /* РЕЛИКВИИ И ЧАРЫ */
+    "relic-chisel": {
+      tag: "Воспоминание • Реликвия Наследия",
+      title: "[Резец Непостоянства]",
+      meta: [
+        { label: "Ранг", value: "Верховный" }
+      ],
+      body: `
+        <p>Тонкий резец из переливчатого обсидиана, не оставляющий царапин на камне, но режущий саму ткань эссенции.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="charm-chisel-1">[Мгновенный Штрих]</span>
+            <span class="rune-link" data-entry="charm-chisel-2">[Якорь Печати]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-chisel-1": {
+      title: "[Мгновенный Штрих]",
+      body: `<p>Позволяет прочерчивать сложные рунические символы прямо в воздухе или на любой поверхности одним движением кисти.</p>`
+    },
+    "charm-chisel-2": {
+      title: "[Якорь Печати]",
+      body: `<p>Стабилизирует начертанные руны, защищая их от преждевременного выгорания из-за <span class="rune-link" data-entry="attr-infinite">[Бесконечного Колдовства]</span>.</p>`
+    },
+    "relic-tuning": {
+      tag: "Воспоминание • Реликвия Наследия",
+      title: "[Камертон Безмолвного Хора]",
+      meta: [
+        { label: "Ранг", value: "Верховный" }
+      ],
+      body: `
+        <p>Серебряный двузубый камертон, который никогда не издаёт звука при ударе, но заставляет вибрировать воздух вокруг.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="charm-tuning-1">[Слитный Аккорд]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-tuning-1": {
+      title: "[Слитный Аккорд]",
+      body: `<p>Поглощает колоссальную отдачу при произнесении Истинных Имён и позволяет безопасно сплетать многосложные Стихи Колдовства Формирования в единый громоподобный звук, оберегая горло и душу носителя от разрыва.</p>`
+    },
+    "relic-needle": {
+      tag: "Воспоминание • Реликвия Наследия",
+      title: "[Игла Алмазной Нити]",
+      meta: [
+        { label: "Ранг", value: "Священный" }
+      ],
+      body: `
+        <p>Длинная, абсолютно прозрачная игла, созданная по образу инструментов Принца Подземного Мира.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link supreme" data-entry="charm-needle-1">[Алмазный Стежок]</span>
+            <span class="rune-link supreme" data-entry="charm-needle-2">[Резонанс Хаоса]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-needle-1": {
+      title: "[Алмазный Стежок]",
+      body: `<p>Позволяет напрямую сплетать твёрдые, неразрывные материальные нити эссенции внутри плоти, брони и оружия, многократно повышая их прочность.</p>`
+    },
+    "charm-needle-2": {
+      title: "[Резонанс Хаоса]",
+      body: `<p>Позволяет произвольно менять природу и физические свойства создаваемых алмазным плетением конструкций и существ — творя по желанию не только каменных, но и железных, нефритовых, стеклянных или даже желейных Святых и объекты с соответствующими свойствами.</p>`
+    },
+    "relic-spindle": {
+      tag: "Воспоминание • Реликвия Наследия",
+      title: "[Веретено Блуждающей Нити]",
+      meta: [
+        { label: "Ранг", value: "Священный" }
+      ],
+      body: `
+        <p>Невесомое веретено из эфирного серебра, на которое намотана нить, постоянно меняющая свой цвет и толщину.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link supreme" data-entry="charm-spindle-1">[Живой Узор]</span>
+            <span class="rune-link supreme" data-entry="charm-spindle-2">[Плетение Случая]</span>
+          </div>
+        </div>
+      `
+    },
+    "charm-spindle-1": {
+      title: "[Живой Узор]",
+      body: `<p>Многократно облегчает сплетение и перешивание эфирных нитей Воспоминаний и Эхо на высокой скорости.</p>`
+    },
+    "charm-spindle-2": {
+      title: "[Плетение Случая]",
+      body: `<p>Позволяет вплетать в Воспоминания нестабильные чары, которые автоматически подстраивают свои свойства под выпавший исход <span class="rune-link" data-entry="ab-ascended">[Броска Кости]</span>.</p>`
+    }
+  };
+
+  const modalContainer = document.getElementById("modalContainer");
+  let zIndexCounter = 1000;
+
+  function openRune(key) {
+    const data = entries[key];
+    if (!data) return;
+
+    zIndexCounter += 10;
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    backdrop.style.zIndex = zIndexCounter;
+
+    const offset = (modalContainer.children.length) * 14;
+
+    const tagHtml = data.tag ? `<div class="modal-tag">${data.tag}</div>` : "";
+    const metaHtml = (data.meta && data.meta.length > 0)
+      ? `<div class="modal-meta">${data.meta.map(m => `<div class="meta-badge">${m.label}: <strong>${m.value}</strong></div>`).join("")}</div>`
+      : "";
+
+    backdrop.innerHTML = `
+      <div class="modal-window" style="transform: translate(${offset}px, ${offset}px);">
+        <button class="modal-close" title="Закрыть">✕</button>
+        ${tagHtml}
+        <h2 class="modal-title">${data.title}</h2>
+        ${metaHtml}
+        <div class="modal-body">${data.body}</div>
+      </div>
+    `;
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest(".modal-close")) {
+        backdrop.remove();
+      }
+    });
+
+    modalContainer.appendChild(backdrop);
+  }
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest(".rune-link");
+    if (link) {
+      const key = link.getAttribute("data-entry");
+      openRune(key);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalContainer.lastElementChild) {
+      modalContainer.lastElementChild.remove();
+    }
+  });
+</script>
+
+</body>
+</html>

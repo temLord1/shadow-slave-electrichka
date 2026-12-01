@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Заклинание Кошмара — Реестр Пробуждённых</title>
+<style>
+  :root {
+    --bg-dark: #090a0f;
+    --bg-panel: #0e1118;
+    --border-rune: #222938;
+    --text-main: #e2e8f0;
+    --text-muted: #7f8ca3;
+    --accent-gold: #e6b85c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image: radial-gradient(circle at 50% 0%, rgba(230, 184, 92, 0.06) 0%, transparent 65%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 44px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .hub-window {
+    max-width: 820px;
+    width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-rune);
+    border-radius: 6px;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(230, 184, 92, 0.02);
+    padding: 36px 38px;
+  }
+
+  .hub-header {
+    text-align: center;
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid rgba(34, 41, 56, 0.75);
+  }
+
+  .hub-tag {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 1.65rem;
+    color: var(--accent-gold);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 14px rgba(230, 184, 92, 0.3);
+    margin-bottom: 6px;
+  }
+
+  .hub-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+  }
+
+  .char-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.015);
+    border: 1px solid var(--border-rune);
+    border-radius: 6px;
+    padding: 22px 22px 20px;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .char-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    opacity: 0.65;
+    transition: opacity 0.2s ease;
+  }
+
+  .char-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .char-card:hover::before {
+    opacity: 1;
+  }
+
+  /* Карточка Regis (Огненно-багровая) */
+  .card-regis::before {
+    background: linear-gradient(90deg, transparent, #ff4d1a, #e69c3a, transparent);
+  }
+  .card-regis:hover {
+    border-color: rgba(255, 77, 26, 0.55);
+    background: rgba(255, 77, 26, 0.04);
+    box-shadow: 0 8px 28px rgba(255, 77, 26, 0.16);
+  }
+  .card-regis .char-name { color: #ff8566; }
+  .card-regis .rune-badge {
+    color: #ff6b42;
+    background: rgba(255, 77, 26, 0.08);
+    border-color: rgba(255, 77, 26, 0.35);
+  }
+
+  /* Карточка temLord (Штормовая бирюзовая) */
+  .card-temlord::before {
+    background: linear-gradient(90deg, transparent, #5eead4, #38bdf8, transparent);
+  }
+  .card-temlord:hover {
+    border-color: rgba(94, 234, 212, 0.55);
+    background: rgba(94, 234, 212, 0.04);
+    box-shadow: 0 8px 28px rgba(94, 234, 212, 0.14);
+  }
+  .card-temlord .char-name { color: #5eead4; }
+  .card-temlord .rune-badge {
+    color: #5eead4;
+    background: rgba(94, 234, 212, 0.06);
+    border-color: rgba(94, 234, 212, 0.3);
+  }
+
+  /* Карточка Никиты (Аметистово-золотая) */
+  .card-nikita::before {
+    background: linear-gradient(90deg, transparent, #bb9af7, #e0af68, transparent);
+  }
+  .card-nikita:hover {
+    border-color: rgba(187, 154, 247, 0.55);
+    background: rgba(187, 154, 247, 0.04);
+    box-shadow: 0 8px 28px rgba(187, 154, 247, 0.15);
+  }
+  .card-nikita .char-name { color: #c084fc; }
+  .card-nikita .rune-badge {
+    color: #e0af68;
+    background: rgba(224, 175, 104, 0.07);
+    border-color: rgba(224, 175, 104, 0.32);
+  }
+
+  .char-name {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .char-true-name {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .char-rank {
+    font-size: 0.92rem;
+    color: var(--text-main);
+    margin-bottom: 14px;
+  }
+
+  .rune-badge {
+    display: inline-block;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.88rem;
+    padding: 2px 9px;
+    border-radius: 4px;
+    border: 1px solid;
+    align-self: flex-start;
+  }
+
+  @media (max-width: 600px) {
+    .hub-window {
+      padding: 24px 18px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="hub-window">
+  <div class="hub-header">
+    <div class="hub-tag">Заклинание Кошмара</div>
+    <h1>Реестр Носителей Аспекта</h1>
+    <div class="hub-subtitle">Выберите носителя для просмотра полного статуса и рунического плетения</div>
+  </div>
+
+  <div class="cards-grid">
+    <a href="regis.html" class="char-card card-regis">
+      <div>
+        <div class="char-name">Regis</div>
+        <div class="char-true-name">Истинное Имя: —</div>
+        <div class="char-rank">Верховный Титан • Божественный</div>
+      </div>
+      <span class="rune-badge">[Гнев]</span>
+    </a>
+
+    <a href="temlord.html" class="char-card card-temlord">
+      <div>
+        <div class="char-name">temLord</div>
+        <div class="char-true-name">Истинное Имя: —</div>
+        <div class="char-rank">Верховный Титан • Божественный</div>
+      </div>
+      <span class="rune-badge">[Искатель Ветров]</span>
+    </a>
+
+    <a href="nikita.html" class="char-card card-nikita">
+      <div>
+        <div class="char-name">Никита</div>
+        <div class="char-true-name">Истинное Имя: Хлорофит</div>
+        <div class="char-rank">Верховный Зверь • Священный</div>
+      </div>
+      <span class="rune-badge">[Воплощение Хаоса]</span>
+    </a>
+  </div>
+</div>
+
+</body>
+</html>

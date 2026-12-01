@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>temLord — Статус</title>
+<style>
+  :root {
+    --bg-dark: #090b10;
+    --bg-panel: #0e121a;
+    --border-rune: #222c40;
+    --text-main: #d8e2ef;
+    --text-muted: #78879e;
+    --rune-cyan: #5eead4;
+    --rune-blue: #38bdf8;
+    --rune-gold: #fbbf24;
+    --rune-divine: #f43f5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.06) 0%, transparent 65%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 36px 16px;
+  }
+
+  .status-window {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-rune);
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(56, 189, 248, 0.03);
+    padding: 32px 38px;
+  }
+
+  .nav-back {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.18s ease;
+  }
+
+  .nav-back:hover {
+    color: var(--rune-cyan);
+  }
+
+  .stat-block {
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(34, 44, 64, 0.65);
+  }
+
+  .stat-block:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .stat-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-size: 1rem;
+  }
+
+  .stat-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-key {
+    color: var(--text-muted);
+    min-width: 215px;
+    font-size: 0.95rem;
+  }
+
+  .stat-val {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .stat-sub-group {
+    margin-top: 8px;
+    padding-left: 18px;
+    border-left: 1px solid var(--border-rune);
+    width: 100%;
+  }
+
+  .stat-sub-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 7px;
+    font-size: 0.96rem;
+  }
+
+  .stat-sub-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .stat-sub-key {
+    color: var(--text-muted);
+    min-width: 197px;
+    font-size: 0.9rem;
+  }
+
+  .rune-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 9px;
+    flex: 1;
+  }
+
+  .rune-link {
+    display: inline-block;
+    color: var(--rune-cyan);
+    background: rgba(94, 234, 212, 0.05);
+    border: 1px solid rgba(94, 234, 212, 0.25);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+
+  .rune-link:hover {
+    background: rgba(94, 234, 212, 0.15);
+    border-color: var(--rune-cyan);
+    box-shadow: 0 0 10px rgba(94, 234, 212, 0.3);
+    color: #ffffff;
+  }
+
+  .rune-link.divine {
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.07);
+    border-color: rgba(244, 63, 94, 0.35);
+  }
+
+  .rune-link.divine:hover {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: var(--rune-divine);
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
+    color: #ffffff;
+  }
+
+  .rune-link.supreme {
+    color: #fcd34d;
+    background: rgba(251, 191, 36, 0.06);
+    border-color: rgba(251, 191, 36, 0.3);
+  }
+
+  .rune-link.supreme:hover {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: var(--rune-gold);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+    color: #ffffff;
+  }
+
+  .rune-link.consumed {
+    color: var(--text-muted);
+    background: rgba(120, 135, 158, 0.05);
+    border-color: rgba(120, 135, 158, 0.22);
+    opacity: 0.72;
+  }
+
+  .rune-link.consumed:hover {
+    opacity: 1;
+    color: #cbd5e1;
+    background: rgba(120, 135, 158, 0.14);
+    border-color: rgba(148, 163, 184, 0.45);
+    box-shadow: 0 0 10px rgba(148, 163, 184, 0.2);
+  }
+
+  /* Всплывающее окно описания (стековые окна) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 10, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.18s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-window {
+    background: #121722;
+    border: 1px solid var(--rune-cyan);
+    box-shadow: 0 0 35px rgba(94, 234, 212, 0.18), 0 20px 50px rgba(0, 0, 0, 0.9);
+    border-radius: 6px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 26px 28px;
+    position: relative;
+    animation: popIn 0.18s ease forwards;
+  }
+
+  @keyframes popIn {
+    from { transform: translateY(8px) scale(0.98); }
+    to { transform: translateY(0) scale(1); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: transparent;
+    border: 1px solid var(--border-rune);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .modal-close:hover {
+    color: #ffffff;
+    border-color: var(--rune-cyan);
+    background: rgba(94, 234, 212, 0.1);
+  }
+
+  .modal-tag {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--rune-blue);
+    margin-bottom: 4px;
+  }
+
+  .modal-title {
+    font-size: 1.35rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-right: 30px;
+  }
+
+  .modal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-rune);
+    font-size: 0.86rem;
+  }
+
+  .meta-badge {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-rune);
+    padding: 2px 9px;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  .meta-badge strong {
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .modal-body {
+    font-size: 0.96rem;
+    color: var(--text-main);
+    line-height: 1.65;
+  }
+
+  .modal-body p {
+    margin-bottom: 10px;
+  }
+
+  .modal-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .modal-quote {
+    font-style: italic;
+    color: #a5f3fc;
+    border-left: 2px solid var(--rune-cyan);
+    padding-left: 12px;
+    margin: 10px 0;
+  }
+
+  .modal-warning {
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.08);
+    border: 1px solid rgba(244, 63, 94, 0.25);
+    padding: 9px 12px;
+    border-radius: 5px;
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .modal-body ul {
+    margin: 6px 0 10px 18px;
+  }
+
+  .modal-body li {
+    margin-bottom: 5px;
+  }
+
+  .enchantments-block {
+    margin-top: 12px;
+  }
+
+  .enchantments-header {
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .status-window {
+      padding: 22px 18px;
+    }
+    .stat-key, .stat-sub-key {
+      min-width: 100%;
+      margin-bottom: 2px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="status-window">
+  <a href="index.html" class="nav-back">&larr; Вернуться к списку носителей</a>
+
+  <!-- БАЗОВЫЕ ПАРАМЕТРЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Имя:</span>
+      <span class="stat-val">temLord</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Истинное Имя:</span>
+      <span class="stat-val" style="color: var(--text-muted);">Мне лень пока думать</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг:</span>
+      <span class="stat-val">Верховный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Класс:</span>
+      <span class="stat-val">Титан</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ядра души:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="soul-cores">[7/7]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Фрагменты души:</span>
+      <span class="stat-val">[7000/7000]</span>
+    </div>
+  </div>
+
+  <!-- ВОСПОМИНАНИЯ И ЭХО -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Воспоминания:</span>
+      <div class="rune-list">
+        <span class="rune-link consumed" data-entry="mem-first-storm">[Дыхание Первой Бури]</span>
+        <span class="rune-link consumed" data-entry="mem-wanderer-tear">[Слеза Небесного Странника]</span>
+        <span class="rune-link" data-entry="mem-zephyr-cloak">[Плащ Первобытного Зефира]</span>
+        <span class="rune-link consumed" data-entry="mem-silent-sky">[Эссенция Безмолвного Неба]</span>
+        <span class="rune-link supreme" data-entry="mem-heart-calm">[Сердце Штиля]</span>
+        <span class="rune-link divine" data-entry="mem-wandering-gates">[Врата Блуждающих Ветров]</span>
+      </div>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Эхо:</span>
+      <span class="stat-val" style="color: var(--text-muted);">—</span>
+    </div>
+  </div>
+
+  <!-- АТРИБУТЫ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Атрибуты:</span>
+      <div class="rune-list">
+        <span class="rune-link divine" data-entry="attr-divinity">[Пламя Божественности]</span>
+        <span class="rune-link" data-entry="attr-sky-child">[Дитя Бескрайнего Неба]</span>
+        <span class="rune-link" data-entry="attr-weightless">[Невесомая Поступь]</span>
+        <span class="rune-link" data-entry="attr-gust-sense">[Чуткость к Порывам]</span>
+        <span class="rune-link" data-entry="attr-elusive">[Неуловимый Странник]</span>
+        <span class="rune-link" data-entry="attr-silence">[Резонанс Тишины]</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- АСПЕКТ -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Аспект:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="aspect-wind-seeker">[Искатель Ветров]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Ранг Аспекта:</span>
+      <span class="stat-val" style="color: #fda4af;">Божественный</span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Способности Аспекта:</span>
+      <div class="stat-sub-group">
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Врождённая:</span>
+          <span class="rune-link" data-entry="ab-redirect">[Перенаправление потоков ветра]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Пробуждённая:</span>
+          <span class="rune-link" data-entry="ab-amplify">[Усиление потока ветра]</span>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Вознесённая:</span>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="ab-create">[Создание воздуха]</span>
+            <span class="rune-link supreme" data-entry="ab-create-feature">[Создание воздуха (Аэроскульптура)]</span>
+          </div>
+        </div>
+        <div class="stat-sub-line">
+          <span class="stat-sub-key">Трансцендентная:</span>
+          <span class="rune-link" data-entry="ab-incarnate">[Воплощение воздуха]</span>
+        </div>
+      </div>
+    </div>
+    <div class="stat-line" style="margin-top: 10px;">
+      <span class="stat-key">Наследие Аспекта:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="legacy-storm">[Наследие Богини Бурь]</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ДОМЕН И ИЗЪЯН -->
+  <div class="stat-block">
+    <div class="stat-line">
+      <span class="stat-key">Домен:</span>
+      <span class="stat-val">
+        <span class="rune-link supreme" data-entry="domain-seven-winds">[Семь Ветров и Бесконечность Царств]</span>
+      </span>
+    </div>
+    <div class="stat-line">
+      <span class="stat-key">Изъян:</span>
+      <span class="stat-val">
+        <span class="rune-link divine" data-entry="flaw-drunken-mind">[Трезвый Омут]</span>
+      </span>
+    </div>
+  </div>
+
+</div>
+
+<!-- КОНТЕЙНЕР ДЛЯ МОДАЛЬНЫХ ОКОН -->
+<div id="modalContainer"></div>
+
+<script>
+  const entries = {
+    "soul-cores": {
+      tag: "Ядра Души • Море Души",
+      title: "[Ядра Души: 7/7]",
+      meta: [
+        { label: "Класс", value: "Титан" },
+        { label: "Состояние", value: "Бескрайний Штиль и Семь Звёзд" }
+      ],
+      body: `
+        <p><strong>Море Души:</strong> Бескрайнее спокойное море в состоянии абсолютного штиля. Вместо солнца в небе парит огромная сфера яростно вращающегося воздуха, а Воспоминания и Эхо кружат вокруг ядер в виде светящихся потоков эссенции.</p>
+        <p><strong>Ядра Души:</strong> Семь ослепительных белых звёзд, обвитых танцующими циклонами ветра.</p>
+        <p><strong>Формирование ядер:</strong> Достигнув предела насыщения осколками душ (<code>[1000*x / 1000*x]</code>), носитель сам решает, когда создать новое ядро. Для этого необходимо физически находиться в одном из Божественных Царств и внутри стихии ветра, пропитывая звезду сущностью этого места. Можно создавать как ядра разных Царств, так и повторяющиеся ядра одного элемента.</p>
+        <p><strong>Сжатие и Балансировка:</strong> Носитель может плавно сжимать или расширять ядра воздухом (словно мяч в руке), многократно разгоняя регенерацию эссенции и все способности Аспекта (кроме Трансформации):</p>
+        <ul>
+          <li><em>Равномерное сжатие:</em> Все ядра сжимаются умеренно — стабильный пик силы ветра и равномерное усиление всех Малых Доменов.</li>
+          <li><em>Фокусировка с противовесом:</em> Одно ядро сжимается до предела, а остальные максимально разжимаются, поглощая лишнее давление. Привязанный к сжатому ядру Малый Домен достигает силы полноценного основного Домена, тогда как остальные почти затухают.</li>
+        </ul>
+        <div class="modal-warning">
+          <strong>Перегрузка и Детонация:</strong> Сжатие поднимает шторм в Море Души и делает ядра уязвимыми к урону по душе. При перегрузке буря начинает разрывать плетения Воспоминаний и Эхо, а затем — саму душу. Перегруженное или сильно поврежденное ядро способно взорваться, обрушив на врагов катаклизм сжатого ветра ценой потери звезды.
+        </div>
+      `
+    },
+    "mem-first-storm": {
+      tag: "Воспоминание",
+      title: "[Дыхание Первой Бури]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" },
+        { label: "Ранг", value: "Божественный" },
+        { label: "Уровень", value: "VII" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Флакон из застывшего небесного хрусталя, внутри которого заперт гудящий порыв первозданного ветра. Реликвия Царства Войны из Наследия Богини Бурь.</p>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-gust-sense">[Чуткость к Порывам]</span>
+        </div>
+      `
+    },
+    "mem-wanderer-tear": {
+      tag: "Воспоминание",
+      title: "[Слеза Небесного Странника]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" },
+        { label: "Ранг", value: "Божественный" },
+        { label: "Уровень", value: "VII" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Невесомая жемчужина из сгущенного тумана, тающая на языке. Реликвия Царства Снов из Наследия Богини Бурь.</p>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-elusive">[Неуловимый Странник]</span>
+        </div>
+      `
+    },
+    "mem-silent-sky": {
+      tag: "Воспоминание",
+      title: "[Эссенция Безмолвного Неба]",
+      meta: [
+        { label: "Тип", value: "Расходуемое" },
+        { label: "Ранг", value: "Божественный" },
+        { label: "Уровень", value: "VII" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Призрачный пепел, без остатка растворяющийся в дыхании носителя. Реликвия Царства Сердца из Наследия Богини Бурь.</p>
+        <div class="modal-warning">
+          Это воспоминание было поглощено. Получен атрибут: <span class="rune-link" data-entry="attr-silence">[Резонанс Тишины]</span>
+        </div>
+      `
+    },
+    "mem-zephyr-cloak": {
+      tag: "Воспоминание",
+      title: "[Плащ Первобытного Зефира]",
+      meta: [
+        { label: "Тип", value: "Броня" },
+        { label: "Ранг", value: "Трансцендентный" },
+        { label: "Уровень", value: "V" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Легчайшая накидка цвета туманного утра, сотканная из невидимых воздушных нитей. Реликвия Царства Зверей из Наследия Богини Бурь.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link" data-entry="ench-scent-wind">[Запах по ветру]</span>
+            <span class="rune-link" data-entry="ench-hunter-gust">[Порыв охотника]</span>
+          </div>
+        </div>
+      `
+    },
+    "mem-heart-calm": {
+      tag: "Воспоминание",
+      title: "[Сердце Штиля]",
+      meta: [
+        { label: "Тип", value: "Талисман" },
+        { label: "Ранг", value: "Верховный" },
+        { label: "Уровень", value: "VI" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Прозрачная сфера из застывшего хрустального воздуха, внутри которой замерла крошечная искра белого пламени, не обжигающая стекло. Реликвия Царства Солнца из Наследия Богини Бурь.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link supreme" data-entry="ench-eye-hurricane">[Око Урагана]</span>
+            <span class="rune-link supreme" data-entry="ench-thermal-barrier">[Термальный Барьер]</span>
+          </div>
+        </div>
+      `
+    },
+    "mem-wandering-gates": {
+      tag: "Воспоминание",
+      title: "[Врата Блуждающих Ветров]",
+      meta: [
+        { label: "Тип", value: "Инструмент" },
+        { label: "Ранг", value: "Божественный" },
+        { label: "Уровень", value: "VII" }
+      ],
+      body: `
+        <p><strong>Описание:</strong> Изящный серебряный перстень в виде розы ветров, внутри которого гудит далекий небесный сквозняк. Личный инструмент удобства Богини Бурь из её Наследия.</p>
+        <div class="enchantments-block">
+          <div class="enchantments-header">Чары</div>
+          <div class="rune-list">
+            <span class="rune-link divine" data-entry="ench-sky-path">[Тропа Небес]</span>
+            <span class="rune-link divine" data-entry="ench-tailwind">[Попутный ветер]</span>
+          </div>
+        </div>
+      `
+    },
+
+    /* ЧАРЫ (ОТДЕЛЬНЫЕ ОКНА) */
+    "ench-scent-wind": {
+      title: "[Запах по ветру]",
+      body: `<p>Воздушные потоки вокруг плаща мгновенно уносят прочь запах, тепловой след и звуки носителя, скрывая его от чутья хищников.</p>`
+    },
+    "ench-hunter-gust": {
+      title: "[Порыв охотника]",
+      body: `<p>Позволяет мгновенно гасить инерцию при падении или резких разворотах, превращая прыжки в бесшумное планирование.</p>`
+    },
+    "ench-eye-hurricane": {
+      title: "[Око Урагана]",
+      body: `<p>Создает вокруг разума носителя зону абсолютного штиля, даруя защиту от ментальных атак и позволяя без перегрузки контролировать десятки сложных воздушных конструктов одновременно.</p>`
+    },
+    "ench-thermal-barrier": {
+      title: "[Термальный Барьер]",
+      body: `<p>Поглощает испепеляющий жар окружающего воздуха, превращая тепловую энергию в кинетическую силу ветра.</p>`
+    },
+    "ench-sky-path": {
+      title: "[Тропа Небес]",
+      body: `<p>Позволяет оставлять «якоря ветра» в любых точках мира, где побывал носитель, и открывать между ними мгновенные воздушные порталы.</p>`
+    },
+    "ench-tailwind": {
+      title: "[Попутный ветер]",
+      body: `<p>Порталы требуют минимальных затрат эссенции и способны переносить как самого носителя, так и его спутников, находящихся в зоне действия его ветра.</p>`
+    },
+
+    /* АТРИБУТЫ */
+    "attr-divinity": {
+      tag: "Атрибут",
+      title: "[Пламя Божественности]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `
+        <p>В твоей душе пылает яркое пламя божественности. Оно укрепляет душу, многократно повышает её чистоту и объем, а также наделяет тебя природной близостью к мистическим силам и тайнам мира.</p>
+      `
+    },
+    "attr-sky-child": {
+      tag: "Атрибут",
+      title: "[Дитя Бескрайнего Неба]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `
+        <p>Небо и высота — твоя родная стихия. Ты полностью невосприимчив к высотной болезни, разреженному воздуху, перепадам атмосферного давления и головокружению на любой высоте. Интуитивное чувство равновесия и трёхмерного пространства безупречно.</p>
+      `
+    },
+    "attr-weightless": {
+      tag: "Атрибут",
+      title: "[Невесомая Поступь]",
+      meta: [
+        { label: "Тип", value: "Врождённый" }
+      ],
+      body: `
+        <p>Твоё тело обладает аномальной лёгкостью, когда ты того желаешь. Ты не оставляешь следов на снегу, песке или мягкой почве, не вызываешь срабатывания нажимных ловушек и можешь бежать по хрупким ветвям или поверхности воды на высокой скорости.</p>
+      `
+    },
+    "attr-gust-sense": {
+      tag: "Атрибут",
+      title: "[Чуткость к Порывам]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `
+        <p>Ты кожей и душой ощущаешь малейшие движения воздуха, изменение давления и звуковые волны в большом радиусе вокруг себя.</p>
+        <div class="modal-warning">
+          <strong>Обратная сторона:</strong> Из-за обострённой восприимчивости к вибрациям среды звуковые и ударно-волновые атаки наносят тебе повышенный урон.
+        </div>
+      `
+    },
+    "attr-elusive": {
+      tag: "Атрибут",
+      title: "[Неуловимый Странник]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `
+        <p>Воздух больше не препятствует твоему пути. Твоё тело перестает встречать сопротивление воздуха при движении, а расход эссенции на ускорение и смену направления ветра заметно снижен.</p>
+      `
+    },
+    "attr-silence": {
+      tag: "Атрибут",
+      title: "[Резонанс Тишины]",
+      meta: [
+        { label: "Тип", value: "Приобретённый" }
+      ],
+      body: `
+        <p>Твои ветра обретают связь с душой и памятью. Позволяет воздушным потокам касаться нематериальных сущностей (призраков, теней, астральных проекций), ощущать эмоциональный фон существ через колебания воздуха вокруг них и укрепляет душу, снижая уязвимость Трансцендентной формы.</p>
+      `
+    },
+
+    /* АСПЕКТ И СПОСОБНОСТИ */
+    "aspect-wind-seeker": {
+      tag: "Аспект",
+      title: "[Искатель Ветров]",
+      meta: [
+        { label: "Ранг Аспекта", value: "Божественный" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Ветер не знает ни границ, ни покоя. Он рождается из пустоты, принимает облик каждого края, через который проходит, и уносит с собой память о забытых небесах. Ты — тот, кто слышит зов далеких бурь и не может быть удержан ни стенами, ни цепями, ни самой землей. Собери дыхание всех миров, и пусть твоя воля станет их голосом».
+        </div>
+        <p>Аспект, дарующий власть над движением, давлением и самой природой воздуха, а также позволяющий душе впитывать сущность ветров различных миров.</p>
+      `
+    },
+    "ab-redirect": {
+      tag: "Способность Аспекта",
+      title: "[Перенаправление потоков ветра]",
+      meta: [
+        { label: "Ступень", value: "Врождённая" }
+      ],
+      body: `
+        <p>Позволяет задавать направление существующим потокам воздуха с минимальной тратой эссенции. Дает возможность уводить свой запах в сторону от Кошмарных Существ в засаде, обеспечивать себе попутный ветер при движении, закручивать воздух в вихри и сталкивать потоки для сжатия.</p>
+        <p>Мощные вражеские или природные ураганы на ранних этапах можно лишь слегка сбить с курса, но по мере роста ранга контроль становится абсолютным.</p>
+      `
+    },
+    "ab-amplify": {
+      tag: "Способность Аспекта",
+      title: "[Усиление потока ветра]",
+      meta: [
+        { label: "Ступень", value: "Пробуждённая" }
+      ],
+      body: `
+        <p>Позволяет изменять силу уже существующего или перенаправленного ветра, разгоняя легкий бриз до разрушительного шквала или ослабляя ураганы врагов. Не способна создавать движение воздуха с нуля.</p>
+      `
+    },
+    "ab-create": {
+      tag: "Способность Аспекта",
+      title: "[Создание воздуха]",
+      meta: [
+        { label: "Ступень", value: "Вознесённая" }
+      ],
+      body: `
+        <p>Позволяет выбирать точку или множество точек в пространстве, из которых сферически или направленно начинают вырываться потоки воздуха.</p>
+        <p>Обладает уникальной синергией с предыдущими способностями: <span class="rune-link supreme" data-entry="ab-create-feature">[Аэроскульптура]</span>.</p>
+      `
+    },
+    "ab-create-feature": {
+      tag: "Способность Аспекта • Синергия",
+      title: "[Создание воздуха (Аэроскульптура)]",
+      meta: [
+        { label: "Тип", value: "Формирование конструктов" }
+      ],
+      body: `
+        <p>Объединение <span class="rune-link" data-entry="ab-redirect">[Перенаправления]</span>, <span class="rune-link" data-entry="ab-amplify">[Усиления]</span> и <span class="rune-link" data-entry="ab-create">[Создания воздуха]</span> позволяет лепить практически цельные физические объекты из воздуха.</p>
+        <p>Носитель непрерывно генерирует воздух изнутри создаваемой формы и одновременно сжимает его встречными ураганными потоками снаружи, придавая конструкту твёрдость, остроту и массу (от клинков и щитов до сложных архитектурных форм).</p>
+      `
+    },
+    "ab-incarnate": {
+      tag: "Способность Аспекта",
+      title: "[Воплощение воздуха]",
+      meta: [
+        { label: "Ступень", value: "Трансцендентная" }
+      ],
+      body: `
+        <p>Буквальное превращение тела носителя в воздух.</p>
+        <p><strong>Преимущества:</strong> Полная невидимость для обычного зрения; абсолютная легкость применения всех предыдущих способностей к самому себе (мгновенное ускорение, управление телом как собственной рукой, увеличение размеров тела за счет генерации воздуха внутри себя).</p>
+        <div class="modal-warning">
+          <strong>Уязвимость:</strong> Крайне высокая уязвимость к огненным атакам (выжигающим кислород) и прямым атакам по душе.
+        </div>
+      `
+    },
+    "legacy-storm": {
+      tag: "Наследие Аспекта",
+      title: "[Наследие Богини Бурь]",
+      meta: [
+        { label: "Ступени", value: "7 / 7 открыто" }
+      ],
+      body: `
+        <p>Условие открытия — формирование Ядра Ветра в каждом из Семи Божественных Царств:</p>
+        <ul>
+          <li>Царство Войны &rarr; <span class="rune-link consumed" data-entry="mem-first-storm">[Дыхание Первой Бури]</span></li>
+          <li>Царство Снов &rarr; <span class="rune-link consumed" data-entry="mem-wanderer-tear">[Слеза Небесного Странника]</span></li>
+          <li>Царство Бурь &rarr; <span class="rune-link" data-entry="know-true-name">[Истинное Имя Ветра]</span></li>
+          <li>Царство Зверей &rarr; <span class="rune-link" data-entry="mem-zephyr-cloak">[Плащ Первобытного Зефира]</span></li>
+          <li>Царство Сердца &rarr; <span class="rune-link consumed" data-entry="mem-silent-sky">[Эссенция Безмолвного Неба]</span></li>
+          <li>Царство Солнца &rarr; <span class="rune-link supreme" data-entry="mem-heart-calm">[Сердце Штиля]</span></li>
+          <li>Царство Теней &rarr; <span class="rune-link divine" data-entry="mem-wandering-gates">[Врата Блуждающих Ветров]</span></li>
+        </ul>
+      `
+    },
+    "know-true-name": {
+      tag: "Ступень Наследия • Знание",
+      title: "[Истинное Имя Ветра]",
+      meta: [
+        { label: "Источник", value: "Царство Бурь (Штормовое море)" }
+      ],
+      body: `
+        <p>Постижение фундаментальной сути стихии на родине Богини Бурь. Усиливает все способности Аспекта, делает воздушные конструкты значительно стабильнее и снижает затраты эссенции на контроль огромных масс воздуха.</p>
+      `
+    },
+    "domain-seven-winds": {
+      tag: "Домен",
+      title: "[Семь Ветров и Бесконечность Царств]",
+      meta: [],
+      body: `
+        <p><strong>1. Память Воздуха (Материальный уровень):</strong> Впервые взяв под контроль поток воздуха в любом смертном или божественном регионе, носитель сохраняет его «отпечаток» внутри себя и может призывать точно такой же воздух в любой точке мира — со всеми его физическими свойствами, составом, температурой и примесями (пепел вулканов, жар божественного пламени, пески Пустыни Ариэля, ледяной шквал).</p>
+        <p><strong>2. Малые Домены Богов (Концептуальный уровень):</strong> Каждое Ядро Ветра, сформированное в одном из Божественных Царств, наделяет владельца Аспекта <strong>Малым Доменом</strong> соответствующего Божества (по принципу зачарования <em>Короны Сумерек</em>). Это дает слабую, но полноценную власть над чуждыми концептами (например, Тенями и Смертью). При формировании всех 7 ядер в одном Царстве их суммарная мощь позволяет использовать чужой элемент на уровне <strong>полноценного, истинного Домена</strong>.</p>
+      `
+    },
+    "flaw-drunken-mind": {
+      tag: "Недостаток",
+      title: "[Трезвый Омут]",
+      meta: [
+        { label: "Тип", value: "Ментально-физиологический" }
+      ],
+      body: `
+        <div class="modal-quote">
+          «Ясный разум подобен застывшему стеклу — он слишком хрупок, чтобы удержать бурю».
+        </div>
+        <p>Твой разум и душа не способны функционировать в состоянии абсолютной трезвости. Пока в твоей крови нет хотя бы капли хмеля, мысли вязнут в густом тумане, координация рушится, а воображение и контроль над эссенцией полностью отказывают — ты не можешь ни рассчитать давление для сжатия ядер, ни придать форму воздушным конструктам.</p>
+        <p>Лишь опьянение (от лёгкого хмеля до беспамятства) освобождает твой разум, превращая хаос винных паров в кристальную ясность боевого инстинкта.</p>
+      `
+    }
+  };
+
+  const modalContainer = document.getElementById("modalContainer");
+  let zIndexCounter = 1000;
+
+  function openRune(key) {
+    const data = entries[key];
+    if (!data) return;
+
+    zIndexCounter += 10;
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    backdrop.style.zIndex = zIndexCounter;
+
+    const offset = (modalContainer.children.length) * 14;
+
+    const tagHtml = data.tag ? `<div class="modal-tag">${data.tag}</div>` : "";
+    const metaHtml = (data.meta && data.meta.length > 0)
+      ? `<div class="modal-meta">${data.meta.map(m => `<div class="meta-badge">${m.label}: <strong>${m.value}</strong></div>`).join("")}</div>`
+      : "";
+
+    backdrop.innerHTML = `
+      <div class="modal-window" style="transform: translate(${offset}px, ${offset}px);">
+        <button class="modal-close" title="Закрыть">✕</button>
+        ${tagHtml}
+        <h2 class="modal-title">${data.title}</h2>
+        ${metaHtml}
+        <div class="modal-body">${data.body}</div>
+      </div>
+    `;
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest(".modal-close")) {
+        backdrop.remove();
+      }
+    });
+
+    modalContainer.appendChild(backdrop);
+  }
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest(".rune-link");
+    if (link) {
+      const key = link.getAttribute("data-entry");
+      openRune(key);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalContainer.lastElementChild) {
+      modalContainer.lastElementChild.remove();
+    }
+  });
+</script>
+
+</body>
+</html>
